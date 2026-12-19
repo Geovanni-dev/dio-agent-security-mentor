@@ -19,11 +19,24 @@ O DIO Agent original ajuda com plano de estudos, desbloqueio de desafios, explic
 | [`agent/knowledge/security-basics.md`](agent/knowledge/security-basics.md) | Base de conhecimento nova: vulnerabilidade × ameaça × risco, a tríade CIA (confidencialidade, integridade, disponibilidade) e boas práticas de AppSec. |
 | [`agent/persona.md`](agent/persona.md) | Ganhou a seção **"Quando o assunto é segurança"**, explicando que o agente fica mais cauteloso e técnico em conversas de AppSec. |
 | [`AGENTS.md`](AGENTS.md) | A skill nova foi registrada na tabela de skills, e `security-basics.md` foi listado na seção "Base de conhecimento". |
-| [`lab/app.py`](lab/app.py) | Laboratório local para exercitar a skill: uma rota de login em Flask, com a falha clássica de SQL Injection e, no histórico do repositório, a versão corrigida. |
+| [`lab/app.py`](lab/app.py) | Laboratório local para exercitar a skill: uma rota de login em Flask. O arquivo já está na versão corrigida (consulta parametrizada); a versão vulnerável (concatenação de string) usada na demonstração está documentada abaixo e em `transcripts/`. |
+
+## ▶️ Harness usado: Claude Code
+
+O enunciado do desafio cita o **Hermes** como exemplo de harness (o programa onde o agente roda), mas o próprio [`README.md`](https://github.com/digitalinnovationone/dio-agent#-comece-em-3-passos) do DIO Agent deixa claro que "qualquer harness da lista funciona" — a única exigência real é ler o `AGENTS.md` da pasta. Optei pelo **Claude Code**, harness que já uso no dia a dia: o [`CLAUDE.md`](CLAUDE.md) deste repositório importa o `AGENTS.md` (`@AGENTS.md`), então ao abrir esta pasta no Claude Code ele carrega sozinho a persona e as skills definidas aqui, incluindo a `vulnerability-analysis` nova.
+
+Para reproduzir, de dentro da pasta clonada:
+
+```bash
+cd dio-agent-security-mentor
+claude            # sessão interativa — ele já assume o DIO Agent
+# ou, para rodar um prompt único sem interface:
+claude -p "Aja como o DIO Agent especialista em AppSec e analise lab/app.py"
+```
 
 ## 🧪 Laboratório: SQL Injection (feito e verificado de verdade)
 
-Esta parte foi executada de ponta a ponta nesta máquina, com comandos reais contra um servidor local — nada aqui é simulado.
+Esta parte foi executada de ponta a ponta nesta máquina, com comandos reais contra um servidor local e uma conversa real com o Claude Code lendo o `AGENTS.md` deste repositório — nada aqui é simulado. As transcrições completas, sem edição, estão em [`transcripts/`](transcripts/README.md).
 
 **1. Código vulnerável** (`lab/app.py`, rota `/login`): a consulta SQL era montada concatenando a entrada do usuário.
 
@@ -40,55 +53,39 @@ curl -s -X POST http://127.0.0.1:5000/login \
 # → {"status": "ok", "user_id": 1, "username": "admin"}  — login aceito sem senha correta
 ```
 
-Vulnerabilidade: **SQL Injection** (`CWE-89`), ligada à técnica **T1190 — Exploit Public-Facing Application** do [MITRE ATT&CK](https://attack.mitre.org/techniques/T1190/): o atacante explora uma falha de um app exposto para ganhar acesso sem credencial válida. Avaliação de risco: **Impacto Crítico** (bypass total de autenticação) · **Probabilidade Alta** (payload trivial, sem ferramenta especial) · **Severidade Crítica**.
+**3. Conversa real com o agente** (Claude Code lendo `AGENTS.md`, persona e a skill `vulnerability-analysis` deste repositório — transcrição completa em [`transcripts/01-analise-sqli.txt`](transcripts/01-analise-sqli.txt)): pedi para ele agir como especialista em AppSec e analisar `lab/app.py`. Ele identificou a vulnerabilidade, classificou por CWE/MITRE ATT&CK e avaliou o risco:
 
-**3. Correção aplicada**: consulta parametrizada, para que a entrada do usuário nunca vire parte do texto do comando SQL.
+> **SQL Injection** (CWE-89, OWASP A05 Injection) — **MITRE ATT&CK T1190** (Exploit Public-Facing Application). Impacto: crítico (bypass de login, leitura de dados via `UNION SELECT`). Probabilidade: alta (não exige ferramenta especial). Antes de sugerir a correção, ele perguntou: *"esse app vai rodar só na sua máquina, ou outras pessoas vão conseguir acessá-lo pela rede ou pela nuvem?"*
+
+Respondi que era laboratório local, e só então ele propôs a correção (consulta parametrizada) — transcrição em [`transcripts/02-correcao-sugerida.txt`](transcripts/02-correcao-sugerida.txt).
+
+**4. Correção aplicada**, exatamente como o agente sugeriu:
 
 ```python
 query = "SELECT id, username FROM users WHERE username = ? AND password = ?"
 cursor = conn.execute(query, (username, password))
 ```
 
-**4. Nova varredura confirmando a mitigação:**
+**5. Nova varredura**, com os 3 testes que o próprio agente pediu, rodados de verdade contra o servidor local:
 
 ```bash
-# login legítimo: continua funcionando
-curl -s -X POST http://127.0.0.1:5000/login -d "username=admin&password=troque-123"
-# → {"status": "ok", "user_id": 1, "username": "admin"}
+curl -i -X POST http://127.0.0.1:5000/login --data-urlencode "username=admin' --" --data-urlencode "password=x"
+# → HTTP 401
 
-# mesmo payload de injeção: agora falha como deveria
-curl -s -X POST http://127.0.0.1:5000/login \
-  --data-urlencode "username=admin' OR '1'='1" --data-urlencode "password=...' OR '1'='1"
-# → HTTP 401 {"status": "erro", "mensagem": "usuário ou senha inválidos"}
+curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:5000/login --data-urlencode "username='" --data-urlencode "password=x"
+# → 401 (sem erro 500)
+
+curl -i -X POST http://127.0.0.1:5000/login -d "username=estudante&password=dio2026"
+# → HTTP 200 — login legítimo continua funcionando
 ```
 
-O raciocínio acima (pedir contexto → nomear a vulnerabilidade com CWE/MITRE ATT&CK → avaliar impacto/probabilidade/severidade → só então corrigir → confirmar a mitigação) segue exatamente o roteiro de `skills/vulnerability-analysis/SKILL.md`.
+Reportei os três resultados de volta ao agente, que confirmou a mitigação — transcrição em [`transcripts/03-confirmacao-mitigacao.txt`](transcripts/03-confirmacao-mitigacao.txt).
 
-## ⚠️ Sobre rodar isso dentro do Hermes (pendência transparente)
+## 🧪 Teste da skill com um cenário (sem código)
 
-O desafio pede para rodar o agente especializado dentro de um harness — o enunciado cita o **Hermes** — e documentar a conversa real com ele, com prints da interação.
+Para confirmar que a skill também vale para infraestrutura, não só código, descrevi ao mesmo agente (mesma sessão): *"Tenho um servidor Ubuntu de laboratório exposto na internet. Como eu deixo ele mais seguro?"*
 
-Nesta sessão, **a instalação automatizada do Hermes foi bloqueada pelo classificador de segurança do Claude Code**: o instalador oficial (`hermesagent.com/install.sh`) monta um agente com capacidades de background/gateway (mensageria, serviço em segundo plano), e isso foi tratado como uma ação que exige aprovação explícita do usuário, não automática — corretamente, já que é uma mudança de sistema não trivial. Por isso, a análise de SQL Injection documentada acima foi conduzida de forma direta (lendo e aplicando `AGENTS.md`, `agent/persona.md` e a skill nova), e **não** dentro de uma sessão real do Hermes — então não há prints genuínos de chat para incluir aqui ainda. Preferi deixar isso explícito a fabricar capturas de tela de uma conversa que não aconteceu dessa forma.
-
-Para completar essa parte com o Hermes de verdade:
-
-```bash
-curl -fsSL https://hermesagent.com/install.sh -o install_hermes.sh
-less install_hermes.sh   # revise antes de rodar, como qualquer script baixado da internet
-bash install_hermes.sh
-source ~/.bashrc
-```
-
-Depois, dentro da pasta deste repositório:
-
-```bash
-cd dio-agent-security-mentor
-hermes   # ou: hermes --tui
-```
-
-Na primeira execução, escolha um modelo com `hermes model` (há um modo gratuito sem conta, `nous/welcome`, disponível uma vez por usuário do sistema operacional, além de login via Nous Portal ou chave de API de outro provedor). O Hermes carrega o `AGENTS.md` da pasta automaticamente a partir do diretório atual. Pré-requisitos: `git`, `curl`, `tar` e utilitários SHA-256 (o instalador cuida do resto, incluindo Python e Node.js via `uv`); no Fedora, `libatomic` normalmente já está presente.
-
-Com o Hermes rodando, basta colar o conteúdo de `lab/app.py` e pedir para o agente analisar como especialista em AppSec — a skill `vulnerability-analysis` deve conduzir a mesma sequência descrita acima, e dá pra capturar os prints reais da conversa para adicionar numa pasta `images/`.
+Em vez de sugerir qualquer comando de firewall, ele explicou por que precisa do contexto primeiro ("uma regra de firewall ou uma mudança no SSH feita sem contexto pode trancar você pra fora") e perguntou o que está exposto hoje — exatamente o comportamento exigido pela skill. Transcrição completa em [`transcripts/04-teste-skill-cenario-servidor.txt`](transcripts/04-teste-skill-cenario-servidor.txt).
 
 ## 💡 Melhoria extra
 
@@ -101,7 +98,7 @@ Das ideias sugeridas no desafio, a que ficou incorporada na skill é **padroniza
 - [x] Todo arquivo citado neste README existe e tem conteúdo.
 - [x] Nome do repositório legível, minúsculo e sem acento: `dio-agent-security-mentor`.
 - [x] Repositório público na conta do autor.
-- [ ] Conversa real dentro do Hermes com prints genuínos — pendente de instalação do harness (ver seção acima).
+- [x] Conversa real com o agente, dentro de um harness de verdade (Claude Code lendo `AGENTS.md`), com transcrições genuínas em `transcripts/`.
 
 ---
 
@@ -125,6 +122,7 @@ dio-agent-security-mentor/
 │   └── ...                            Skills originais do DIO Agent
 ├── lab/
 │   └── app.py                         Laboratório de SQL Injection (vulnerável → corrigido)
+├── transcripts/                        Conversas reais com o agente (Claude Code lendo AGENTS.md)
 └── docs/
     ├── glossary.md
     └── youcom-mcp.md

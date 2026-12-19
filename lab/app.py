@@ -1,8 +1,9 @@
 """
 Laboratório de SQL Injection para o desafio "Especializando o DIO Agent".
 
-Mini-app Flask com uma tela de login que monta a consulta SQL concatenando
-a entrada do usuário diretamente na string (vulnerável de propósito).
+Mini-app Flask com uma tela de login. A versão original concatenava a
+entrada do usuário direto na query SQL (vulnerável de propósito, ver
+histórico/README); esta versão já usa consulta parametrizada.
 Uso: somente neste laboratório local, nunca em produção.
 """
 

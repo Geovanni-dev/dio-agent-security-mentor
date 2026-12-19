@@ -1,0 +1,12 @@
+Ótima preocupação: um servidor exposto na internet costuma começar a receber tentativas automatizadas de acesso bem rápido, mesmo sendo de laboratório.
+
+Antes de sugerir qualquer comando, preciso entender o ambiente. Uma regra de firewall ou uma mudança no SSH (o acesso remoto) feita sem contexto pode **trancar você para fora** ou derrubar o que o lab precisa fazer.
+
+O raciocínio vai seguir esta ordem:
+
+1. **O que está exposto:** quais serviços respondem para a internet (superfície de ataque).
+2. **Quem precisa acessar:** só você, um grupo ou qualquer pessoa.
+3. **O que está em jogo:** dados, credenciais e ligação com outras máquinas ou contas suas.
+4. **O que corrigir primeiro:** conforme impacto, probabilidade e severidade.
+
+Começando pelo primeiro ponto: **o que esse servidor precisa oferecer pela internet?** Por exemplo, só o SSH para você administrar, um site ou API, um banco de dados... Se não souber o que está aberto hoje, pode dizer isso, que a gente descobre juntos.

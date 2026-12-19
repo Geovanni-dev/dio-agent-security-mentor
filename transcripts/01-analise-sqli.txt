@@ -1,0 +1,54 @@
+## Análise de `lab/app.py`
+
+**Sim, o arquivo tem falhas de segurança.** A principal é uma **SQL Injection**, que o próprio código avisa ser proposital. Fiz só a leitura do código: não rodei nada, não testei ataques, não chequei versões de dependências e não editei arquivos.
+
+| # | Falha | Linhas | Severidade |
+|---|---|---|---|
+| 1 | SQL Injection no login | 44–53 | **Crítica** |
+| 2 | Modo debug ligado | 64 | **Média** aqui, **Crítica** se exposto |
+| 3 | Senhas em texto puro | 25, 29, 32 | **Alta** |
+| 4 | Credenciais fixas no código | 29, 32 | **Baixa** no lab |
+| 5 | Login sem limite de tentativas | 38–59 | **Média** |
+
+### 1. SQL Injection (CWE-89, OWASP A05:2025 Injection)
+
+O `username` e o `password` são colados direto no texto da consulta. Assim, o banco não distingue o que é **comando** do que é **dado**.
+
+Se alguém enviar `admin' --` como usuário, a consulta vira:
+
+```sql
+SELECT id, username FROM users WHERE username = 'admin' --' AND password = ''
+```
+
+O `--` transforma o resto em comentário, a checagem de senha desaparece e a pessoa entra como `admin`.
+
+- **Impacto:** login sem senha e, com técnicas como `UNION SELECT`, leitura de outros dados do banco, inclusive senhas. Atinge principalmente a **confidencialidade** e o controle de acesso.
+- **Limite:** o `execute` do `sqlite3` aceita um comando por vez, então o clássico `; DROP TABLE users` não funciona aqui.
+- **Probabilidade:** alta para quem alcança a rota, pois não exige login nem ferramenta especial.
+- **MITRE ATT&CK:** T1190, que é explorar uma falha em uma aplicação exposta.
+
+### 2. `debug=True` (CWE-489, OWASP A02:2025 Security Misconfiguration)
+
+Uma simples aspa no usuário quebra a consulta e gera um erro. Com o debug ligado, a página de erro mostra trechos do código, o que **ajuda o atacante a ajustar a injeção**.
+
+O debugger também tem um console que executa Python no servidor, protegido por um PIN. Por padrão o Flask só escuta na sua máquina, o que reduz bastante o risco.
+
+### 3 e 4. Senhas (CWE-256 e CWE-798)
+
+As senhas são guardadas como foram digitadas. Quem ler o banco, por exemplo pela falha 1, já sai com todas prontas para usar. Elas também estão escritas no código, então ficam no histórico do Git.
+
+### 5. Força bruta (CWE-307, OWASP A07:2025 Authentication Failures)
+
+Dá para testar senhas sem limite, e as do exemplo são fracas.
+
+### Vulnerabilidade não é o mesmo que risco
+
+A falha 1 é crítica **como vulnerabilidade**. Rodando só na sua máquina, com dados fictícios, o **risco real** é baixo. Se esse código for para um servidor com usuários de verdade, o cenário muda completamente.
+
+### Por onde começar a correção
+
+Comece pela falha 1. O princípio é **separar o comando dos dados**. Vale pesquisar por "consultas parametrizadas no `sqlite3`" e tentar antes de eu mostrar o trecho corrigido. Filtrar ou remover aspas na mão não é uma boa solução.
+
+Você já achou a parte mais importante se percebeu que aquela concatenação é o problema. Para se aprofundar, procure na [DIO](https://dio.me) por cursos ou desafios de segurança de aplicações.
+
+**Antes da correção:** esse app vai rodar só na sua máquina, ou outras pessoas vão conseguir acessá-lo pela rede ou pela nuvem?

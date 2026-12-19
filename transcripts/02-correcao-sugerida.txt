@@ -1,0 +1,40 @@
+Como é um lab seu, só em `127.0.0.1`, pode seguir com segurança. O princípio é **enviar o SQL e os dados separados**: o banco recebe a estrutura da consulta já definida e trata o que o usuário digitou apenas como valor, nunca como comando.
+
+Este trecho substitui as linhas 43 a 55 de `lab/app.py`:
+
+```python
+    # SQL fixo: cada "?" é um espaço reservado para um valor.
+    query = "SELECT id, username FROM users WHERE username = ? AND password = ?"
+
+    conn = get_connection()
+    # Os valores vão à parte, em uma tupla, na mesma ordem dos "?".
+    cursor = conn.execute(query, (username, password))
+    row = cursor.fetchone()
+    conn.close()
+```
+
+- **Sem concatenação:** a entrada do usuário não altera mais a estrutura da consulta.
+- **Sem aspas em volta do `?`:** o `sqlite3` cuida disso. Se escrever `'?'`, ele vira um texto comum e a consulta quebra.
+- **Com `admin' --`:** o banco procura um usuário cujo nome é literalmente `admin' --`. Ele não existe, então o login falha.
+
+### Como confirmar
+
+Depois de aplicar, rode `python lab/app.py` na raiz do projeto. Em outro terminal, o comando abaixo só envia uma tentativa de login ao seu servidor local:
+
+```bash
+curl -i -X POST http://127.0.0.1:5000/login \
+  --data-urlencode "username=admin' --" \
+  --data-urlencode "password=x"
+```
+
+| Teste | Resultado esperado |
+|---|---|
+| `admin' --` com senha qualquer | `401` |
+| Usuário com uma aspa só (`'`) | `401`, sem página de erro |
+| `estudante` / `dio2026` | `200` |
+
+O último teste é importante: a correção precisa bloquear o ataque **sem quebrar o login legítimo**.
+
+Isso corrige só a SQL Injection. O `debug=True`, as senhas em texto puro e a falta de limite de tentativas continuam lá.
+
+Quando aplicar, me conta: o que apareceu no teste com `admin' --`?

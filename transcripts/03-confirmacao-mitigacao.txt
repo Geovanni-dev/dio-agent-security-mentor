@@ -1,0 +1,22 @@
+**Sim, a SQL Injection em `/login` foi mitigada.** Parabéns: você corrigiu e ainda testou tanto o ataque quanto o uso legítimo.
+
+- **No código:** a consulta agora é um texto fixo (linha 46), e `username` e `password` vão à parte (linha 49). Não sobrou concatenação.
+- **Outras entradas:** as demais consultas, em `init_db()`, usam apenas valores fixos, sem nada vindo do usuário.
+- **Nos seus testes:** pelos resultados que você relatou, o ataque é recusado, a aspa não gera mais erro e o login legítimo continua funcionando. Eu reli o código, mas não executei os testes.
+
+**Um ajuste de documentação:** o texto no topo do arquivo (linhas 4 e 5) ainda diz que o app concatena a entrada e é "vulnerável de propósito". Vale atualizar para não confundir quem ler depois.
+
+### O que ainda falta
+
+A mitigação vale para a SQL Injection, **não significa que o app esteja seguro**:
+
+| Pendência | Situação no seu lab local |
+|---|---|
+| Senhas em texto puro | Principal próximo passo de aprendizado |
+| `debug=True` | Risco reduzido em `127.0.0.1`; desligue antes de expor o app |
+| Sem limite de tentativas | Baixo risco enquanto só você acessa |
+| Credenciais no código | Aceitável apenas por serem fictícias |
+
+Se quiser continuar, sugiro estudar **hash de senhas**: guardar um resultado que não dá para "desfazer", em vez da própria senha.
+
+Para fixar o que você acabou de fazer: **com suas palavras, por que o `admin' --` não funciona mais?**
