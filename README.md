@@ -23,16 +23,7 @@ O DIO Agent original ajuda com plano de estudos, desbloqueio de desafios, explic
 
 ## ▶️ Harness usado: Claude Code
 
-O enunciado do desafio cita o **Hermes** como exemplo de harness (o programa onde o agente roda), mas o próprio [`README.md`](https://github.com/digitalinnovationone/dio-agent#-comece-em-3-passos) do DIO Agent deixa claro que "qualquer harness da lista funciona" — a única exigência real é ler o `AGENTS.md` da pasta. Optei pelo **Claude Code**, harness que já uso no dia a dia: o [`CLAUDE.md`](CLAUDE.md) deste repositório importa o `AGENTS.md` (`@AGENTS.md`), então ao abrir esta pasta no Claude Code ele carrega sozinho a persona e as skills definidas aqui, incluindo a `vulnerability-analysis` nova.
-
-Para reproduzir, de dentro da pasta clonada:
-
-```bash
-cd dio-agent-security-mentor
-claude            # sessão interativa — ele já assume o DIO Agent
-# ou, para rodar um prompt único sem interface:
-claude -p "Aja como o DIO Agent especialista em AppSec e analise lab/app.py"
-```
+O enunciado do desafio cita o **Hermes** como exemplo de harness (o programa onde o agente roda), mas o próprio [`README.md`](https://github.com/digitalinnovationone/dio-agent#-comece-em-3-passos) do DIO Agent deixa claro que "qualquer harness da lista funciona" — a única exigência real é ler o `AGENTS.md` da pasta. Optei pelo **Claude Code**, harness que já uso no dia a dia: ele lê arquivos no padrão `AGENTS.md` da pasta aberta, então basta abrir esta pasta nele para carregar a persona e as skills definidas aqui, incluindo a `vulnerability-analysis` nova. (O repositório publicado traz só o `AGENTS.md`, que é agnóstico de harness; o atalho específico do Claude Code que alguns projetos adicionam para isso não faz parte desta entrega.)
 
 ## 🧪 Laboratório: SQL Injection (feito e verificado de verdade)
 
@@ -108,7 +99,6 @@ Das ideias sugeridas no desafio, a que ficou incorporada na skill é **padroniza
 dio-agent-security-mentor/
 ├── README.md                          Este guia (documentação do desafio)
 ├── AGENTS.md                          Definição do agente (lida pelo harness), com a skill nova registrada
-├── CLAUDE.md                          Atalho para o Claude Code
 ├── agent/
 │   ├── persona.md                     Personalidade do agente + seção de AppSec
 │   └── knowledge/

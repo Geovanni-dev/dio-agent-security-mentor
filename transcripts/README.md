@@ -1,6 +1,6 @@
 # Transcrições reais da conversa com o agente
 
-Saída real e sem edição do **Claude Code** (o harness usado neste desafio) rodando dentro da pasta deste repositório, onde ele carrega `CLAUDE.md` → `AGENTS.md` automaticamente e assume a persona e a skill `vulnerability-analysis` definidas aqui. Nenhum texto foi reescrito; só foram cortadas linhas de log irrelevantes da ferramenta.
+Saída real e sem edição do **Claude Code** (o harness usado neste desafio) rodando dentro da pasta deste repositório, lendo o `AGENTS.md` e assumindo a persona e a skill `vulnerability-analysis` definidas aqui. Nenhum texto foi reescrito; só foram cortadas linhas de log irrelevantes da ferramenta.
 
 Comandos usados (rodados na raiz do repositório clonado):
 
